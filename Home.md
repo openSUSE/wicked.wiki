@@ -1,3 +1,3 @@
 Welcome to the wicked wiki!
 
-# [FAQ](/FAQ/)
+# [FAQ](FAQ/)
