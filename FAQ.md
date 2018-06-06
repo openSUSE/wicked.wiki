@@ -31,11 +31,11 @@ See also ifcfg-dhcp(5) manual page.
 ## Q: My network is not IPv6 enabled, how to use DHCPv4 only?
 
 Change the ifcfg(5) config file to use BOOTPROTO=dhcp4 instead of BOOTPROTO=dhcp. To disable IPv6 completely, you can use either sysctl.conf(5) config file:
-
-  net.ipv6.conf.all.disable_ipv6 = 1
-  net.ipv6.conf.default.disable_ipv6 = 1
-
-or the ipv6.disable=1 kernel boot parameter, e.g. in the GRUB_CMDLINE_LINUX variables of /etc/default/grub.
+```
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv6.conf.default.disable_ipv6 = 1
+```
+or the ```ipv6.disable=1``` kernel boot parameter, e.g. in the GRUB_CMDLINE_LINUX variables of /etc/default/grub.
 
 ***
 
@@ -45,7 +45,7 @@ The network card probably does not have carrier.
 
 Wicked monitors events and states and preforms the setup steps according to state and layering of network device. Once the carrier is detected (and e.g. wireless link authentication was successful), it will start verifying the IP addresses for duplicates and applying them.
 
-To break the rules and apply the IP address before the carrier is detected and layer 2 setup finished, you can disable it per interface using LINK_REQUIRED=no in the ifcfg config file.
+To break the rules and apply the IP address before the carrier is detected and layer 2 setup finished, you can disable it per interface using ```LINK_REQUIRED=no``` in the ifcfg-<ifname> config file.
 
 See also ifcfg(5) manual page.
 
@@ -56,8 +56,8 @@ See also ifcfg(5) manual page.
 Each route using a gateway needs a direct route covering the gateway. When there is a static IP address (IPADDR) defined and it is in the same network as the gateway, the IP address causes to prepend the direct route matching also the gateway.
 
 Otherwise declare such route explicitely, for example, when there is an IPADDR="192.168.1.2/24" (192.168.1 net), but the router has the IP 192.168.0.1 (in 192.168.0 net), define an explicit direct route for the gateway first:
-
-   192.168.0.1  -           - eth0
-   default      192.168.0.1 - eth0
-
+```
+192.168.0.1  -           - eth0
+default      192.168.0.1 - eth0
+```
 See also routes(5) manual page.
