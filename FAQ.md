@@ -4,7 +4,7 @@
 
 DHCPv4 is using a client identifier (client-id) option to identify its clients to the DHCPv4 server using it to index their database of address bindings. [This value](https://tools.ietf.org/html/rfc2132#section-9.14) is expected to be unique for all clients in the same administrative domain. The [RFC4361](https://tools.ietf.org/html/rfc4361#section-6.1) updates to use a DHCPv6 compatible client-identifier.
 
-Wicked recently changed to provide this client-id's based on RFC 4361 in favour of the older RFC 2132 client-id's as this has some benefits and will make transition to IPv6 smoother.
+Wicked recently changed to provide this client-id's based on RFC 4361 in favour of the older RFC 2132 client-id's as this new client-id is required to perform DDNS updates for IPv4 (A) and IPv6 (AAAA) address records [in the same  DNS  zone (domain)](https://tools.ietf.org/html/rfc4701) and [mandatory on Infiniband interfaces](https://tools.ietf.org/html/rfc4390). It also will make transition to IPv6 smoother as DHCPv6 also uses the same client-id's.
 
 However, this has caused some issues with older DHCPv4 servers and existing setups where the client-id stored by the server is used to assign a static address. It is recommended to fix this server-side, but still, wicked provides several ways of addressing this issue:
 
