@@ -1,6 +1,19 @@
 # Frequently Asked Questions
 
+## Q: Why is wicked unable to provide a DHCPv4 lease on newer versions?
+
+DHCPv4 requires clients to provide a client-id to index their database of address bindings. Wicked recently changed to provide this client-id's based on RFC 4361 in favour of the older RFC 2132 client-id's as this has some benefits and will make transition to IPv6 smoother.
+
+However, this has caused some issues with older DHCPv4 servers and existing setups where the client-id stored by the server is used to assign a static address. It is recommended to fix this server-side, but still, wicked provides several ways of addressing this issue:
+
+  - The ifcfg file can contain DHCLIENT_CLIENT_ID=... variable allowing to set the desired client-id, in xml (wicked show-config) it would be <ipv4:dhcp><client-id>...</client-id></ipv4:dhcp>. This variable can be set as for the linuxrc installer as ifcfg=$MAC=dhcp4,DHCLIENT_CLIENT_ID=01:$MAC installer kernel/boot parameter.
+
+   - When the variable does not provide any client-id, wicked is using the <addrconf><dhcp4><create-cid>...</create-cid></dhcp4></addrconf> variable to generate one. This can be changed to use the RFC 2132 cliend-id's using a local.xml file to override the default value of "rfc4321". See wicked-config(5) man page for more details.
+
+   - When there is no advise in wicked-config which one to generate, a compile time default is used, which can be specified via configure option --enable/disable-dhcp4-rfc4361-cid
+
 ***
+
 ## Q: Why does wicked not request DHCPv6 IP address on my card?
 
 Wicked follows the network administrator configuration provided by the router in its advertisements (IPv6 RA) by default and starts DHCPv6 request if the Managed or OtherConfig flags in the RA forwarded to it by the kernel is enabled. When there is no IPv6 router on the network, the router sends an IPv6 RA with DHCPv6 disabled, the firewall blocks icmpv6 traffic or the network card is incorrectly reporting carrier detection, wicked-dhcp6 may stay silent waiting for RA events.
