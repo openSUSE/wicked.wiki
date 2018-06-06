@@ -8,11 +8,11 @@ Wicked recently changed to provide this client-id's based on RFC 4361 in favour 
 
 However, this has caused some issues with older DHCPv4 servers and existing setups where the client-id stored by the server is used to assign a static address. It is recommended to fix this server-side, but still, wicked provides several ways of addressing this issue:
 
-  - The sysconfig `ifcfg-<ifname>` file can contain a DHCLIENT_CLIENT_ID=... variable allowing to manually set the desired client-id, in xml (wicked show-config) it would be `<ipv4:dhcp><client-id>...</client-id></ipv4:dhcp>`. This variable can be set for the linuxrc installer as i.e. as kernel/boot parameter:
+  - The sysconfig `ifcfg-<ifname>` file can contain a DHCLIENT_CLIENT_ID=... variable allowing to manually set the desired client-id; in xml (wicked show-config) that would be `<ipv4:dhcp><client-id>...</client-id></ipv4:dhcp>`. This variable can be set for the linuxrc installer as i.e. as kernel/boot parameter:
     
     `ifcfg=02:03:04:05:06:07=dhcp4,DHCLIENT_CLIENT_ID=01:02:03:04:05:06:07` 
 
-   - When the variable does not provide any client-id, wicked is using the <addrconf><dhcp4><create-cid>...</create-cid></dhcp4></addrconf> variable to generate one. This can be changed to use the RFC 2132 cliend-id's using a local.xml file to override the default value of "rfc4321". See wicked-config(5) man page for more details.
+   - When the variable does not provide any client-id, wicked is using the `<addrconf><dhcp4><create-cid>...</create-cid></dhcp4></addrconf>` variable to generate one. This can be changed to use the RFC 2132 cliend-id's using a local.xml file to override the default value of "rfc4321". See wicked-config(5) man page for more details.
 
    - When there is no advise in wicked-config which one to generate, a compile time default is used, which can be specified via configure option --enable/disable-dhcp4-rfc4361-cid
 
