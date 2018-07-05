@@ -9,7 +9,7 @@ However, this has caused some issues with older DHCPv4 servers and existing setu
 
   - The sysconfig `ifcfg-<ifname>` file can contain a `DHCLIENT_CLIENT_ID` variable (see *man 5 ifcfg-dhcp*), allowing to manually set the desired client-id, e.g. `DHCLIENT_CLIENT_ID=01:00:01:02:03:04:05` ([rfc2132](https://tools.ietf.org/html/rfc2132#section-9.14)) where the 1st byte `01` is the number of ethernet hardware-type, followed by 6 bytes with the ethernet hardware/MAC address `00:01:02:03:04:05`.
 
-  - The DHCLIENT_CLIENT_ID variable can be passed as kernel/boot parameter to the the [linuxrc installer](https://en.opensuse.org/SDB:Linuxrc) as:
+  - The DHCLIENT_CLIENT_ID can be passed as kernel/boot parameter to the [linuxrc installer](https://en.opensuse.org/SDB:Linuxrc) as:
     
     `ifcfg=00:01:02:03:04:05=dhcp4,DHCLIENT_CLIENT_ID=01:00:01:02:03:04:05` 
 
