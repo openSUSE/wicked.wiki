@@ -2,29 +2,31 @@
 
 ## Q: Why is wicked unable to provide a DHCPv4 lease on newer versions?
 
-DHCP is using a "client identifier" (client-id) option to identify a DHCP client to the DHCP server, which is using the identifier to index their database of address bindings. The client-id is expected to be unique for all clients in the same administrative domain. The [RFC4361](https://tools.ietf.org/html/rfc4361#section-6.1) updates DHCPv4 clients to use a DHCPv6 compatible client-identifier, which is required to perform dynamic [DNS updates](https://tools.ietf.org/html/rfc4701) for IPv4 (A) and IPv6 (AAAA) address records in the same DNS zone/domain and is mandatory to use for [InfiniBand / IPoIB](https://tools.ietf.org/html/rfc4390) interfaces where the hardware address is too long to fit into the DHCPv4 header. It also permits to use other, non-hardware address based client-identifiers like Enterprise specific [DUID-EN](https://tools.ietf.org/html/rfc3315#section-9.3) and UUID based [DUID-UUID](https://tools.ietf.org/html/rfc6355#section-4) identifiers for both, DHCPv4 and DHCPv6.
+DHCP is using a "client identifier" (client-id) option ([DHCPv4](https://tools.ietf.org/html/rfc2131#section-2)/[DHCPv6](https://tools.ietf.org/html/rfc3315#section-22.2)) to identify a DHCP client to the DHCP server, which is using the identifier to index their database of address bindings. The client-id is expected to be unique for all clients in the same administrative domain. The [RFC4361](https://tools.ietf.org/html/rfc4361#section-6.1) updates DHCPv4 clients to use a DHCPv6 compatible client-identifier, which is required to perform dynamic [DNS updates](https://tools.ietf.org/html/rfc4701) for IPv4 (A) and IPv6 (AAAA) address records in the same DNS zone/domain and is mandatory to use for [InfiniBand / IPoIB](https://tools.ietf.org/html/rfc4390) interfaces where the hardware address is too long to fit into the DHCPv4 header. It also permits to use other, non-hardware address based client-identifiers like Enterprise specific [DUID-EN](https://tools.ietf.org/html/rfc3315#section-9.3) and UUID based [DUID-UUID](https://tools.ietf.org/html/rfc6355#section-4) identifiers for both, DHCPv4 and DHCPv6.
 
-Wicked recently changed its defaults to use this DHCPv6 compatible [RFC4361](https://tools.ietf.org/html/rfc4361#section-6.1) client-id in favour of the older [RFC2132](https://tools.ietf.org/html/rfc2132#section-9.14) client-id.
-However, this has caused some issues with older DHCPv4 servers and existing setups where the client-id stored by the server is used to assign a static address. It is recommended to fix this server-side, but still, wicked provides several ways of addressing this issue:
+Wicked changed its defaults to use this DHCPv6 compatible [RFC4361](https://tools.ietf.org/html/rfc4361#section-6.1) client-id in favour of the older [RFC2132](https://tools.ietf.org/html/rfc2132#section-9.14) client-id.
+However, this has caused some issues with older DHCPv4 servers and existing setups where the client-id stored by the server is used to assign a (static) address. It is recommended to fix this server-side, but still, wicked provides several ways of addressing this issue:
 
-  - The sysconfig `ifcfg-<ifname>` file can contain a `DHCLIENT_CLIENT_ID` variable (see *man 5 ifcfg-dhcp*), allowing to manually set the desired client-id, e.g. `DHCLIENT_CLIENT_ID=01:00:01:02:03:04:05` ([rfc2132](https://tools.ietf.org/html/rfc2132#section-9.14)) where the 1st byte `01` is the number of ethernet hardware-type, followed by 6 bytes with the ethernet hardware/MAC address `00:01:02:03:04:05`.
+  - The sysconfig `ifcfg-<ifname>` file can contain a `DHCLIENT_CLIENT_ID` variable (see *man 5 ifcfg-dhcp*), allowing to manually set the desired client-id, e.g.
+
+        DHCLIENT_CLIENT_ID='01:00:01:02:03:04:05'
+
+    which is an "old" ([rfc2132](https://tools.ietf.org/html/rfc2132#section-9.14)) client-id where the 1st byte `01` is the number of ethernet hardware-type, followed by 6 bytes with the ethernet hardware/MAC address '00:01:02:03:04:05`.
 
   - The DHCLIENT_CLIENT_ID can be passed as kernel/boot parameter to the [linuxrc installer](https://en.opensuse.org/SDB:Linuxrc) as:
     
-    `ifcfg=00:01:02:03:04:05=dhcp4,DHCLIENT_CLIENT_ID=01:00:01:02:03:04:05` 
+        ifcfg=00:01:02:03:04:05=dhcp4,DHCLIENT_CLIENT_ID=01:00:01:02:03:04:05
 
-  - In wicked xml config files the client-id can be defined in the `<ipv4:dhcp>` node, e.g.
-    ```<ipv4:dhcp><client-id>01:00:01:02:03:04:05</client-id></ipv4:dhcp>```,
-    same as visible in the *`wicked show-config`* command output.
+  - In wicked `xml` config files (*/etc/wicked/ifconfig*) the `client-id` can be defined inside the `<ipv4:dhcp>` node, e.g.
+
+        <ipv4:dhcp><client-id>01:00:01:02:03:04:05</client-id></ipv4:dhcp>
+
+    The format is the same as visible in the *`wicked show-config`* command output.
 
    - When the configuration does not provide any client-id for a device, wicked is using the settings defined in the wicked-config (see *man 5 wicked-config*) to generate a client id, which also permits to change the behavior to use a *rfc4321* client-id again by creating an /etc/wicked/local.xml with the following content:
-          ```<config>
-               <addrconf>
-                 <dhcp4>
-                   <create-cid>rfc2132</create-cid>
-                 </dhcp4>
-               </addrconf>
-             </config>```.
+
+         <config><addrconf><dhcp4><create-cid>rfc2132</create-cid></dhcp4></addrconf></config>
+
      See *man 5 wicked-config* man page for more details.
 
    - When there is no advise in *wicked-config(5)* which one to generate, a compile time default is used, which can be specified using the `--enable-dhcp4-rfc4361-cid`/`--disable-dhcp4-rfc4361-cid` via `configure` options.
