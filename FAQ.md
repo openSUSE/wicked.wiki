@@ -79,9 +79,14 @@ See also ifcfg(5) manual page.
 
 Each route using a gateway needs a direct route covering the gateway. When there is a static IP address (IPADDR) defined and it is in the same network as the gateway, the IP address causes to prepend the direct route matching also the gateway.
 
-Otherwise declare such route explicitely, for example, when there is an IPADDR="192.168.1.2/24" (192.168.1 net), but the router has the IP 192.168.0.1 (in 192.168.0 net), define an explicit direct route for the gateway first:
+Otherwise declare such route explicitely, for example, when there is an IPADDR="192.168.1.2/24" (192.168.1 net), but the router has the IP 192.168.0.1 (in 192.168.0 net), define an explicit direct route for the gateway _before_ routes using the directly connected gateway:
 ```
-192.168.0.1  -           - eth0
-default      192.168.0.1 - eth0
+# declare that the gateway is reachable directly:
+192.168.0.1    -           - eth0
+
+# then use it for other routes via the gateway, e.g.:
+192.168.1.0/24 192.168.0.1 - eth0
+# or also:
+default        192.168.0.1 - eth0
 ```
 See also routes(5) manual page.
