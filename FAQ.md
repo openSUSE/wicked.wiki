@@ -90,3 +90,5 @@ Otherwise declare such route explicitely, for example, when there is an IPADDR="
 default        192.168.0.1 - eth0
 ```
 See also routes(5) manual page.
+
+IPv6 routes work equivalently with the addition, that a gateway address from the `fe80::/64` network (link-local prefix) is always directly reachable and does not need to be explicitly declared as such, because each machine has a link-address and also the `fe80::/64` (link-) network/route assigned automatically to each ipv6 enabled interface.
