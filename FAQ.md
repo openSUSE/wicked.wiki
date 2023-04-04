@@ -92,3 +92,170 @@ default        192.168.0.1 - eth0
 See also routes(5) manual page.
 
 IPv6 routes work equivalently with the addition, that a gateway address from the `fe80::/64` network (link-local prefix) is always directly reachable and does not need to be explicitly declared as such, because each machine has a link-address and also the `fe80::/64` (link-) network/route assigned automatically to each ipv6 enabled interface.
+
+## Q: Howto use USB LTE modem with wicked
+
+Wicked currently do not configure the LTE modem it self. How to use the modem with wicked depends on the driver of the modem.
+To determine the modem and used driver with `lsusb -vt`.
+
+The output for `cdc_ether` looks like 
+```
+    |__ Port 3: Dev 12, If 0, Class=Communications, Driver=cdc_ether, 480M
+        ID 12d1:14db Huawei Technologies Co., Ltd. E353/E3131
+```
+The output for `qmi_wwan` looks like:
+```
+        |__ Port 1: Dev 6, If 2, Class=Vendor Specific Class, Driver=qmi_wwan, 480M
+            ID 1bc7:1201 Telit Wireless Solutions LE910 / LE920
+```
+
+If it uses `cdc_ether` driver, only a DHCP configuration for the interface is needed (@see [[Q: Howto setup LTE modem using cdc_ether | FAQ#q-howto-setup-lte-modem-using-cdc_ether]]).
+For `qmi_wwan` driver, a pre-up script can be used to configure the modem before requesting an IP via DHCP (@see [[Q: Howto setup LTE modem using qmi_wwan | #q-howto-setup-lte-modem-using-qmi_wwan ]])
+
+
+## Q: Howto setup LTE modem using cdc_ether
+
+If your modem is running with `cdc_ether` driver, you can simply use DHCP to get an connection to it.
+Find your modem with `hwinfo --netcard --short`. The output should looks like:
+```
+network
+  eth1                 Huawei E353/E3131
+```
+Then create the ifcfg file and start the interface.
+```
+cat > /etc/sysconfig/network/ifcfg-eth1 << EOT
+STARTMODE=manual
+BOOTPROTO=dhcp
+EOT
+```
+
+To test DHCP4 without configuring the interface use
+```
+wicked test dhcp4 eth1
+```
+
+Finally start the interface
+```
+wicked ifup eth1
+```
+Afterwards use your web-browser to configure to the modem. The IP is the given
+gateway `wicked ifstatus eth1 | grep route`.
+
+
+## Q: Howto setup LTE modem using qmi_wwan
+
+Since https://github.com/openSUSE/wicked/pull/940 wicked has support for raw-ip. To configure the
+modem you need to install the `libqmi-tools`.
+On SUSE Linux Enterprise you find this package in the `sle-module-desktop-applications` module.
+```
+SUSEConnect --product sle-module-desktop-applications/xx.x/x86_64
+```
+Install it on SLE and openSUSE with:
+```
+zypper in libqmi-tools
+```
+
+Find the corresponding cdc-wdm device via `dmesg | grep qmi`. It should look like:
+```
+[   25.117483] qmi_wwan 1-1.1:1.2: cdc-wdm0: USB WDM device
+[   25.139657] qmi_wwan 1-1.1:1.2 wwan0: register 'qmi_wwan' at usb-0000:01:00.0-1.1, WWAN/QMI device, 1e:bd:92:aa:c7:bb
+[   25.139987] usbcore: registered new interface driver qmi_wwan
+```
+With this, the device is `/dev/cdc-wdm0` and has the corresponding netif `wwan0`.
+
+Create the ifcfg file 
+```
+cat > /etc/sysconfig/network/ifcfg-wwan0 << 'EOT'
+STARTMODE=manual
+BOOTPROTO=dhcp4
+PRE_UP_SCRIPT="wicked:wwan/qmicli-raw-ip"
+DHCLIENT_RELEASE_BEFORE_QUIT=yes
+DHCLIENT_ROUTE_PRIORITY=100
+EOT
+```
+and the pre-up script
+```
+cat > /etc/wicked/scripts/wwan/qmicli-raw-ip << 'EOT'
+#!/bin/bash
+#
+# Test hook script to init wwan-qmi in raw-ip(v4) mode on ifup.
+#
+script=${0##*/}
+action="$1"
+ifname="$2"
+
+APN_NAME="super"
+
+#verbose="-v"
+
+## write "bash -x" trace + outputs to this file:
+#exec &>"/tmp/wicked-${script}.$$.trace"
+#set -x
+
+# fail/exit on error and use null-glob match:
+set -e
+shopt -s nullglob
+
+get_cdc_wdm_dev()
+{
+    # find /dev/cdc-wdmX for wwanX
+    local dev iface
+    for dev in /dev/cdc-wdm* ; do
+        test -c "$dev" || continue
+        iface=$(qmicli -d "$dev" --get-wwan-iface 2>/dev/null)
+        if test "X$ifname" = "X$iface" ; then
+            echo "$dev" ; return 0
+        fi
+     done
+     return 1
+}
+
+case $action in
+pre-up)
+    # pre-up action is executed before `ip link set up`
+    device=$(get_cdc_wdm_dev)
+
+    # enable 'raw-ip' mode if needed:
+    format=$(qmicli -d "$device" --get-expected-data-format 2>/dev/null)
+    test "X$format" = "Xraw-ip" || \
+    qmicli -d "$device" --set-expected-data-format='raw-ip'
+
+    # make sure we're 'online'
+    qmicli -d "$device" --dms-get-operating-mode | grep -qs online || \
+    qmicli -d "$device" --dms-set-operating-mode='online'
+
+    # do we also have to set the ip family to ipv4? :
+    #qmicli -d "$device" --wds-set-ip-family=4
+
+    # open and start network in raw-ip mode (we don't use a pin,user,pass):
+    qmicli -d "$device" $verbose \
+           --device-open-net='net-raw-ip|net-no-qos-header' \
+           --wds-start-network="apn='${APN_NAME}',ip-type=4" \
+	   --client-no-release-cid
+;;
+post-down)
+    # post-up action is executed after `ip link set down`
+    device=$(get_cdc_wdm_dev)
+ 
+    # We should stop the wds network again, it's visible on start:
+    #    [/dev/cdc-wdm0] Network started
+    #        Packet data handle: '2266033312'
+    # but I currently don't know how to query the handle ...
+    #qmicli -d "$device" --wds-stop-network='2266033312'
+;;
+esac
+EOT
+
+chmod +x /etc/wicked/scripts/wwan/qmicli-raw-ip
+```
+
+For debugging run the script directly
+```
+bash -x /etc/wicked/scripts/wwan/qmicli-raw-ip pre-up wwan0
+wicked test dhcp4 wwan0
+```
+
+Or start the interface as usual
+```
+wicked ifup wwan0
+```
