@@ -110,7 +110,7 @@ The output for `qmi_wwan` looks like:
 ```
 
 If it uses `cdc_ether` driver, only a DHCP configuration for the interface is needed (@see [[Q: Howto setup LTE modem using cdc_ether | FAQ#q-howto-setup-lte-modem-using-cdc_ether]]).
-For `qmi_wwan` driver, a pre-up script can be used to configure the modem before requesting an IP via DHCP (@see [[Q: Howto setup LTE modem using qmi_wwan | #q-howto-setup-lte-modem-using-qmi_wwan ]])
+For `qmi_wwan` driver, a pre-up script can be used to configure the modem before requesting an IP via DHCP (@see [[Q: Howto setup LTE modem using qmi_wwan | FAQ#q-howto-setup-lte-modem-using-qmi_wwan ]])
 
 
 ## Q: Howto setup LTE modem using cdc_ether
