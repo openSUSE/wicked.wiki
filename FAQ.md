@@ -308,7 +308,7 @@ Three solutions are mentioned here, the recommended solutions are **Bond** or **
     BONDING_SLAVE_1='eth1'
     BONDING_MODULE_OPTS='mode=active-backup miimon=100'
     ```
-    See `man 5 ifcfg-bonding` and also [Bonding/Switch Configuration](https://www.kernel.org/doc/html/latest/networking/bonding.html#switch-configuration)
+    See `man 5 ifcfg-bonding` and also [Kernel Bonding/Switch Configuration](https://www.kernel.org/doc/html/latest/networking/bonding.html#switch-configuration)
 
 ##### 2) Team:
  * Team using `activebackup` runner.
@@ -321,7 +321,7 @@ Three solutions are mentioned here, the recommended solutions are **Bond** or **
     TEAM_PORT_DEVICE_1="eth0"
     TEAM_PORT_DEVICE_2="eth1"
     ```
-    See `man 5 ifcfg-team`. See https://www.kernel.org/doc/html/latest/networking/team.html for more info.
+    See `man 5 ifcfg-team`.
 
 ##### 3) Metric and ARP/sysctl configuration
 
@@ -340,7 +340,9 @@ Three solutions are mentioned here, the recommended solutions are **Bond** or **
     DHCLIENT_ROUTE_PRIORITY=100
     ```
 
- * Configure the Linux host using sysctl. See https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html for complete documentation.
+ * Configure the Linux host using sysctl.
+
+    See [Kernel IP-Sysctl Documentation](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html) for complete documentation.
     ```sh
     # cat /etc/sysctl.d/50-shared-net.conf
  
@@ -357,7 +359,7 @@ Three solutions are mentioned here, the recommended solutions are **Bond** or **
     net.ipv4.conf.eth0.arp_announce=2
     net.ipv4.conf.eth1.arp_announce=2
     
-    # Some os use rp_filter=1 by default, in this situation we recommend `0`
+    # Ensure to disable `rp_filter` to avoid packet dropping by route match
     net.ipv4.conf.eth0.rp_filter=0
     net.ipv4.conf.eth1.rp_filter=0
     ```
