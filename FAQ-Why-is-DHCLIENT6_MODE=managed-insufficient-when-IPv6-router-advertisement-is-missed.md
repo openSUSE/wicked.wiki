@@ -1,5 +1,3 @@
-# Why is DHCLIENT6_MODE=managed insufficient when IPv6 router advertisement is missed
-
 Since wicked 0.6.55, we have updated wicked to follow the behavior described in RFC5942. This means we no longer assume that the directly connected IPv6 network prefix-length is /64, and we instead now apply the DHCPv6 IPv6 address with a /128 prefix-length while we don't trigger a direct route creation anymore in the kernel for the local network.
 
 *Problem:* DHCPv6 does not provide a prefix-length for the IPv6 address, which are created by the kernel when a RA contains a `prefix XXX/YY { AdvOnLink on; }`
