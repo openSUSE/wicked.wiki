@@ -1,3 +1,3 @@
 Welcome to the wicked wiki!
 
-# [FAQ](FAQ/)
+- [Frequently Asked Questions](https://github.com/openSUSE/wicked/wiki/FAQ)
