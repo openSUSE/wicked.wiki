@@ -337,7 +337,7 @@ Three solutions are mentioned here, the recommended solutions are **Bond** or **
     # cat ifcfg-eth1
     STARTMODE=auto
     BOOTPROTO=dhcp4
-    DHCLIENT_ROUTE_PRIORITY=100
+    DHCLIENT_ROUTE_PRIORITY=200
     ```
 
  * Configure the Linux host using sysctl.
